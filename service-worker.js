@@ -1,4 +1,4 @@
-const CACHE_NAME = "hongte-structor-pro-max-v3";
+const CACHE_NAME = "hongte-structor-pro-max-v4";
 const ASSETS = ["./", "./index.html", "./app.css", "./manifest.json", "./i18n.js", "./reportSummary.js"];
 
 self.addEventListener("install", (e) => {
@@ -15,5 +15,5 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
