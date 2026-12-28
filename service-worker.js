@@ -1,4 +1,4 @@
-const CACHE_NAME = "hongte-structor-pro-max-v1";
+const CACHE_NAME = "hongte-structor-pro-max-v2";
 const ASSETS = ["./", "./index.html", "./app.css", "./manifest.json", "./i18n.js", "./reportSummary.js"];
 
 self.addEventListener("install", (e) => {
