@@ -1,0 +1,10 @@
+{
+  "name": "Hongte Structor Pro max",
+  "short_name": "HongteStructor",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": []
+}
