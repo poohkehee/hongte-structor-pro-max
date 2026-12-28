@@ -18,30 +18,116 @@
       <div class="brand">
         <strong>Hongte Structor Pro max</strong>
         <span id="status-badge" class="badge">Ready</span>
+        <span id="mute-badge" class="badge hidden">Lecture-Safe</span>
       </div>
+
       <div class="controls">
-        <select id="locale-select" aria-label="Language mode">
+        <select id="locale-select" aria-label="Language">
           <option value="buddy">เพื่อนกัน (กวน)</option>
           <option value="th">ไทย</option>
           <option value="en">EN</option>
         </select>
-        <button id="btn-ortho-xy" class="touch-btn" type="button">Ortho XY</button>
-        <button id="btn-angle" class="touch-btn" type="button">Angle</button>
-        <button id="btn-moment-dir" class="touch-btn" type="button">CW/CCW</button>
-        <button id="btn-self-weight" class="touch-btn" type="button">DL Self-Wt</button>
-        <button id="btn-view-only" class="touch-btn" type="button">View-Only</button>
-        <button id="btn-copy-summary" class="touch-btn" type="button">Copy Report</button>
+
+        <button id="btn-mute-buddy" class="touch-btn" type="button">ซ่อนมุก</button>
+        <button id="btn-tool-node" class="touch-btn" type="button">+โหนด</button>
+        <button id="btn-tool-member" class="touch-btn" type="button">+ชิ้นส่วน</button>
+        <button id="btn-tool-load" class="touch-btn" type="button">+แรง</button>
+        <button id="btn-ortho-xy" class="touch-btn active" type="button">Ortho XY</button>
+        <button id="btn-angle" class="touch-btn active" type="button">มุม θ</button>
+        <button id="btn-moment-dir" class="touch-btn active" type="button">CW/CCW</button>
+        <button id="btn-hinge-lbl" class="touch-btn active" type="button">ป้าย H/R</button>
+        <button id="btn-self-weight" class="touch-btn" type="button">Self-Weight</button>
+        <button id="btn-view-only" class="touch-btn" type="button">ล็อกอ่าน</button>
+        <button id="btn-solve" class="touch-btn primary" type="button">คำนวณ DSM</button>
+        <button id="btn-copy-summary" class="touch-btn" type="button">ก๊อปสรุป</button>
+        <button id="btn-export-png" class="touch-btn" type="button">PNG</button>
       </div>
     </header>
 
     <main class="workspace">
       <canvas id="structor-canvas"></canvas>
 
-      <div id="drag-confirm-bar" class="floating-bar hidden">
-        <span id="drag-confirm-text">ยืนยันการย้าย?</span>
-        <button id="drag-confirm-ok" class="touch-btn" type="button">✓</button>
-        <button id="drag-confirm-cancel" class="touch-btn" type="button">✕</button>
+      <!-- Dynamic Input (AutoCAD-style L or dX,dY) -->
+      <div id="dynamic-bar" class="floating-bar top-float">
+        <span id="dynamic-label">ระยะ (L หรือ dX,dY):</span>
+        <input id="dynamic-input" type="text" inputmode="decimal" placeholder="เช่น 4.0 หรือ 3,0" />
+        <button id="dynamic-apply" class="touch-btn" type="button">ใช้ระยะ</button>
       </div>
+
+      <!-- Drag Confirm Bar -->
+      <div id="drag-bar" class="floating-bar bottom-float hidden">
+        <span id="drag-text">ยืนยันการย้าย?</span>
+        <button id="drag-ok" class="touch-btn ok" type="button">✓ ยืนยัน</button>
+        <button id="drag-cancel" class="touch-btn cancel" type="button">✕ ยกเลิก</button>
+      </div>
+
+      <!-- Inspector & Step-by-Step Drawer -->
+      <aside id="inspector" class="drawer">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="model">โมเดล/ค่า</button>
+          <button class="tab-btn" data-tab="health">ตรวจความพร้อม</button>
+          <button class="tab-btn" data-tab="steps">DSM ขั้นตอน</button>
+          <button class="tab-btn" data-tab="glossary">Glossary</button>
+        </div>
+
+        <div id="tab-model" class="tab-pane">
+          <div class="grid-2">
+            <label>ชื่องาน <input id="cfg-project" type="text" value="คานต่อเนื่องชุด 1" /></label>
+            <label>ทศนิยม
+              <select id="cfg-decimals">
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <label>E (kPa) <input id="cfg-E" type="number" value="200000000" /></label>
+            <label>A (m²) <input id="cfg-A" type="number" step="0.001" value="0.04" /></label>
+            <label>I (m⁴) <input id="cfg-I" type="number" step="0.0001" value="0.000533" /></label>
+            <label>γ (kN/m³) <input id="cfg-gamma" type="number" step="0.1" value="24" /></label>
+          </div>
+
+          <div class="section-box">
+            <div class="row-between">
+              <strong>โหนด & Support</strong>
+              <button id="btn-cycle-support" class="mini-btn" type="button">สลับ Support โหนดที่เลือก</button>
+            </div>
+            <div id="node-list" class="list-box"></div>
+          </div>
+
+          <div class="section-box">
+            <div class="row-between">
+              <strong>ชิ้นส่วน & Hinge</strong>
+              <button id="btn-toggle-hinge" class="mini-btn" type="button">สลับ Hinge ปลาย J</button>
+            </div>
+            <div id="member-list" class="list-box"></div>
+          </div>
+
+          <div class="section-box">
+            <strong>ผลลัพธ์ (Reaction CW/CCW & Max)</strong>
+            <pre id="result-box" class="mono-box"></pre>
+          </div>
+        </div>
+
+        <div id="tab-health" class="tab-pane hidden">
+          <div id="health-box" class="mono-box"></div>
+          <div class="row-gap">
+            <button id="btn-recover-draft" class="touch-btn" type="button">กู้คืน Auto-Draft</button>
+            <button id="btn-reset-demo" class="touch-btn" type="button">รีเซ็ตโจทย์ตัวอย่าง</button>
+          </div>
+        </div>
+
+        <div id="tab-steps" class="tab-pane hidden">
+          <div class="row-gap">
+            <button id="btn-step-scope" class="touch-btn" type="button">มุมมอง: ทั้งหมด</button>
+            <button id="btn-copy-steps" class="touch-btn" type="button">ก๊อปขั้นตอน</button>
+          </div>
+          <pre id="steps-box" class="mono-box"></pre>
+        </div>
+
+        <div id="tab-glossary" class="tab-pane hidden">
+          <div id="glossary-box" class="glossary-box"></div>
+        </div>
+      </aside>
     </main>
   </div>
 
@@ -49,33 +135,710 @@
     import { LOCALES, loadLocale, saveLocale } from "./i18n.js";
     import { buildReportSummary } from "./reportSummary.js";
 
+    const DRAFT_KEY = "hongte_structor_autodraft_v1";
     const canvas = document.getElementById("structor-canvas");
     const ctx = canvas.getContext("2d");
 
     const state = {
       locale: loadLocale(),
-      orthoXY: false,
+      muteBuddy: false,
+      tool: "move", // move | node | member | load
+      selectedNodeId: "N1",
+      pendingMemberStartId: null,
+      orthoXY: true,
       showAngle: true,
       showMomentDir: true,
+      showHingeLabels: true,
       selfWeight: false,
       viewOnly: false,
+      stepScopeAll: true,
+      projectName: "คานต่อเนื่องชุด 1",
+      unitSystem: "kN, m",
       decimals: 2,
-      pendingDrag: null,
-      reactions: [
-        { nodeId: "N1", rx: 0, ry: 30, mz: -45 },
-        { nodeId: "N2", rx: 0, ry: 30, mz: 0 }
-      ]
+      mat: { E: 200000000, A: 0.04, I: 0.000533, gamma: 24 },
+      nodes: [
+        { id: "N1", x: 0, y: 0, support: "fixed", fx: 0, fy: 0, mz: 0 },
+        { id: "N2", x: 4, y: 0, support: "pin", fx: 0, fy: -40, mz: 0 },
+        { id: "N3", x: 8, y: 0, support: "roller", fx: 0, fy: -20, mz: 0 }
+      ],
+      members: [
+        { id: "M1", i: "N1", j: "N2", hingeI: false, hingeJ: false, w: -10 },
+        { id: "M2", i: "N2", j: "N3", hingeI: false, hingeJ: true, w: 0 }
+      ],
+      drag: null, // { nodeId, origX, origY, ghostX, ghostY, active, released }
+      pointerWorld: { x: 0, y: 0 },
+      solution: null,
+      healthIssues: []
     };
 
-    const localeSelect = document.getElementById("locale-select");
-    localeSelect.value = state.locale;
-    localeSelect.addEventListener("change", (e) => {
-      state.locale = e.target.value;
-      saveLocale(state.locale);
-      renderUI();
+    const SCALE = 75; // px per meter
+    const getEffectiveLocale = () => (state.muteBuddy && state.locale === "buddy" ? "th" : state.locale);
+    const getI18n = () => LOCALES[getEffectiveLocale()] || LOCALES.th;
+
+    // --- Auto-Draft Recovery (ข้อ 7) ---
+    function saveAutoDraft() {
+      const payload = {
+        projectName: state.projectName,
+        decimals: state.decimals,
+        mat: state.mat,
+        nodes: state.nodes,
+        members: state.members,
+        selfWeight: state.selfWeight
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+    }
+
+    function recoverAutoDraft() {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      try {
+        const d = JSON.parse(raw);
+        state.projectName = d.projectName || state.projectName;
+        state.decimals = d.decimals || 2;
+        state.mat = d.mat || state.mat;
+        state.nodes = d.nodes || state.nodes;
+        state.members = d.members || state.members;
+        state.selfWeight = !!d.selfWeight;
+        state.drag = null;
+        document.getElementById("drag-bar").classList.add("hidden");
+        setStatus(getI18n().autoDraftRecovered);
+        solveDSM();
+        renderAll();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function setStatus(text) {
+      document.getElementById("status-badge").textContent = text;
+    }
+
+    // --- Health Check & Input Sanity Guard (ข้อ 6 & 9) ---
+    function runHealthCheck() {
+      const i18n = getI18n();
+      const issues = [];
+      const { E, A, I, gamma } = state.mat;
+      if (!(E > 0) || !(A > 0) || !(I > 0) || !(gamma >= 0)) {
+        issues.push({ level: "error", msg: i18n.sanityInvalid });
+      }
+
+      for (let a = 0; a < state.nodes.length; a++) {
+        for (let b = a + 1; b < state.nodes.length; b++) {
+          const dx = state.nodes[a].x - state.nodes[b].x;
+          const dy = state.nodes[a].y - state.nodes[b].y;
+          if (Math.hypot(dx, dy) < 1e-6) {
+            issues.push({ level: "error", msg: `${i18n.healthOverlap} (${state.nodes[a].id}, ${state.nodes[b].id})` });
+          }
+        }
+      }
+
+      const restrainedCount = state.nodes.reduce((acc, n) => {
+        if (n.support === "fixed") return acc + 3;
+        if (n.support === "pin") return acc + 2;
+        if (n.support === "roller") return acc + 1;
+        return acc;
+      }, 0);
+      if (restrainedCount < 3) {
+        issues.push({ level: "error", msg: i18n.healthSupport });
+      }
+
+      state.healthIssues = issues;
+      return issues;
+    }
+
+    // --- Linear Algebra helper (Gaussian elimination) ---
+    function solveLinear(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let col = 0; col < n; col++) {
+        let piv = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+        }
+        if (Math.abs(M[piv][col]) < 1e-10) return null;
+        [M[col], M[piv]] = [M[piv], M[col]];
+        for (let r = col + 1; r < n; r++) {
+          const f = M[r][col] / M[col][col];
+          for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+        }
+      }
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = M[i][n];
+        for (let c = i + 1; c < n; c++) sum -= M[i][c] * x[c];
+        x[i] = sum / M[i][i];
+      }
+      return x;
+    }
+
+    function mulMatVec(M, v) {
+      return M.map((row) => row.reduce((s, val, j) => s + val * v[j], 0));
+    }
+
+    function transpose(M) {
+      return M[0].map((_, j) => M.map((row) => row[j]));
+    }
+
+    function mulMatMat(A, B) {
+      const r = A.length, c = B[0].length, kLen = B.length;
+      const out = Array.from({ length: r }, () => new Array(c).fill(0));
+      for (let i = 0; i < r; i++) {
+        for (let k = 0; k < kLen; k++) {
+          for (let j = 0; j < c; j++) out[i][j] += A[i][k] * B[k][j];
+        }
+      }
+      return out;
+    }
+
+    // --- Direct Stiffness Method (ข้อ 2, 4, 5, 14) ---
+    function solveDSM() {
+      const issues = runHealthCheck();
+      if (issues.some((x) => x.level === "error")) {
+        state.solution = null;
+        return;
+      }
+
+      const { E, A, I, gamma } = state.mat;
+      const dofCount = state.nodes.length * 3;
+      const K = Array.from({ length: dofCount }, () => new Array(dofCount).fill(0));
+      const F = new Array(dofCount).fill(0);
+
+      state.nodes.forEach((n, idx) => {
+        F[idx * 3 + 0] += n.fx || 0;
+        F[idx * 3 + 1] += n.fy || 0;
+        F[idx * 3 + 2] += n.mz || 0;
+      });
+
+      const memberSteps = [];
+
+      for (const m of state.members) {
+        const ni = state.nodes.find((n) => n.id === m.i);
+        const nj = state.nodes.find((n) => n.id === m.j);
+        if (!ni || !nj) continue;
+        const dx = nj.x - ni.x;
+        const dy = nj.y - ni.y;
+        const L = Math.hypot(dx, dy);
+        if (L < 1e-6) continue;
+        const c = dx / L, s = dy / L;
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        const wSelf = state.selfWeight ? -gamma * A : 0;
+        const wTotal = (m.w || 0) + wSelf;
+
+        const EA_L = (E * A) / L;
+        const EI_L3 = (E * I) / (L ** 3);
+        const EI_L2 = (E * I) / (L ** 2);
+        const EI_L = (E * I) / L;
+
+        let kLocal = [
+          [EA_L, 0, 0, -EA_L, 0, 0],
+          [0, 12 * EI_L3, 6 * EI_L2, 0, -12 * EI_L3, 6 * EI_L2],
+          [0, 6 * EI_L2, 4 * EI_L, 0, -6 * EI_L2, 2 * EI_L],
+          [-EA_L, 0, 0, EA_L, 0, 0],
+          [0, -12 * EI_L3, -6 * EI_L2, 0, 12 * EI_L3, -6 * EI_L2],
+          [0, 6 * EI_L2, 2 * EI_L, 0, -6 * EI_L2, 4 * EI_L]
+        ];
+
+        // Static condensation for hinge at end J (ข้อ 4 & 5)
+        if (m.hingeJ) {
+          const k55 = kLocal[5][5];
+          if (Math.abs(k55) > 1e-12) {
+            const kCond = Array.from({ length: 6 }, () => new Array(6).fill(0));
+            for (let r = 0; r < 6; r++) {
+              for (let col = 0; col < 6; col++) {
+                if (r === 5 || col === 5) continue;
+                kCond[r][col] = kLocal[r][col] - (kLocal[r][5] * kLocal[5][col]) / k55;
+              }
+            }
+            kLocal = kCond;
+          }
+        }
+
+        const T = [
+          [c, s, 0, 0, 0, 0],
+          [-s, c, 0, 0, 0, 0],
+          [0, 0, 1, 0, 0, 0],
+          [0, 0, 0, c, s, 0],
+          [0, 0, 0, -s, c, 0],
+          [0, 0, 0, 0, 0, 1]
+        ];
+        const TT = transpose(T);
+        const kGlobal = mulMatMat(TT, mulMatMat(kLocal, T));
+
+        // Equivalent nodal loads for uniform load perpendicular to local y
+        const q = wTotal * c;
+        const f0Local = [0, (q * L) / 2, (q * L * L) / 12, 0, (q * L) / 2, -(q * L * L) / 12];
+        if (m.hingeJ) {
+          f0Local[1] += f0Local[5] * 1.5 / L;
+          f0Local[2] += f0Local[5] * 0.5;
+          f0Local[4] -= f0Local[5] * 1.5 / L;
+          f0Local[5] = 0;
+        }
+        const f0Global = mulMatVec(TT, f0Local);
+
+        const idxI = state.nodes.findIndex((n) => n.id === ni.id) * 3;
+        const idxJ = state.nodes.findIndex((n) => n.id === nj.id) * 3;
+        const map = [idxI, idxI + 1, idxI + 2, idxJ, idxJ + 1, idxJ + 2];
+
+        for (let r = 0; r < 6; r++) {
+          F[map[r]] -= f0Global[r];
+          for (let col = 0; col < 6; col++) {
+            K[map[r]][map[col]] += kGlobal[r][col];
+          }
+        }
+
+        memberSteps.push({ id: m.id, L, deg, wTotal, kLocal, T, f0Local, map, hingeJ: m.hingeJ });
+      }
+
+      // Boundary conditions
+      const restrained = new Array(dofCount).fill(false);
+      state.nodes.forEach((n, idx) => {
+        if (n.support === "fixed") {
+          restrained[idx * 3] = restrained[idx * 3 + 1] = restrained[idx * 3 + 2] = true;
+        } else if (n.support === "pin") {
+          restrained[idx * 3] = restrained[idx * 3 + 1] = true;
+        } else if (n.support === "roller") {
+          restrained[idx * 3 + 1] = true;
+        }
+      });
+
+      const freeIdx = [];
+      for (let i = 0; i < dofCount; i++) if (!restrained[i]) freeIdx.push(i);
+
+      const Kff = freeIdx.map((r) => freeIdx.map((c) => K[r][c]));
+      const Ff = freeIdx.map((r) => F[r]);
+      const df = solveLinear(Kff, Ff);
+      if (!df) {
+        state.healthIssues.push({ level: "error", msg: "เมทริกซ์ Singular (โครงสร้างไม่เสถียร)" });
+        state.solution = null;
+        return;
+      }
+
+      const d = new Array(dofCount).fill(0);
+      freeIdx.forEach((dof, i) => { d[dof] = df[i]; });
+
+      // Total reactions R = K*d - F
+      const Kd = mulMatVec(K, d);
+      const Rvec = Kd.map((val, i) => val - F[i]);
+
+      const reactions = state.nodes.map((n, idx) => ({
+        nodeId: n.id,
+        support: n.support,
+        rx: restrained[idx * 3] ? Rvec[idx * 3] : 0,
+        ry: restrained[idx * 3 + 1] ? Rvec[idx * 3 + 1] : 0,
+        mz: restrained[idx * 3 + 2] ? Rvec[idx * 3 + 2] : 0
+      }));
+
+      let maxV = 0, maxM = 0, maxDelta = 0;
+      for (let i = 0; i < state.nodes.length; i++) {
+        maxDelta = Math.max(maxDelta, Math.hypot(d[i * 3], d[i * 3 + 1]));
+      }
+
+      const memberResults = memberSteps.map((ms) => {
+        const dElem = ms.map.map((idx) => d[idx]);
+        const uLocal = mulMatVec(ms.T, dElem);
+        const fLocal = mulMatVec(ms.kLocal, uLocal).map((val, idx) => val + ms.f0Local[idx]);
+        maxV = Math.max(maxV, Math.abs(fLocal[1]), Math.abs(fLocal[4]));
+        maxM = Math.max(maxM, Math.abs(fLocal[2]), Math.abs(fLocal[5]));
+        return { ...ms, uLocal, fLocal };
+      });
+
+      state.solution = { d, reactions, memberResults, maxV, maxM, maxDelta, sumFx: Rvec.filter((_, i) => i % 3 === 0).reduce((a, b) => a + b, 0), sumFy: Rvec.filter((_, i) => i % 3 === 1).reduce((a, b) => a + b, 0) };
+    }
+
+    // --- Canvas World <-> Screen ---
+    function worldToScreen(x, y) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: 110 + x * SCALE, y: rect.height * 0.52 - y * SCALE };
+    }
+    function screenToWorld(px, py) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (px - 110) / SCALE, y: (rect.height * 0.52 - py) / SCALE };
+    }
+
+    function drawMomentArc(cx, cy, mz, decimals) {
+      if (Math.abs(mz) < 1e-6) return;
+      const i18n = getI18n();
+      const cw = mz < 0;
+      ctx.save();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, -Math.PI * 0.8, Math.PI * 0.55, !cw);
+      ctx.stroke();
+
+      const label = getEffectiveLocale() === "buddy"
+        ? (cw ? i18n.momentCW(Math.abs(mz).toFixed(decimals)) : i18n.momentCCW(Math.abs(mz).toFixed(decimals)))
+        : `${cw ? "CW" : "CCW"} ${Math.abs(mz).toFixed(decimals)}`;
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "12px system-ui";
+      ctx.fillText(label, cx - 34, cy - 32);
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      // Grid
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < rect.width; x += SCALE / 2) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
+      }
+      for (let y = 0; y < rect.height; y += SCALE / 2) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
+      }
+
+      // Members
+      for (const m of state.members) {
+        const ni = state.nodes.find((n) => n.id === m.i);
+        const nj = state.nodes.find((n) => n.id === m.j);
+        if (!ni || !nj) continue;
+        const p1 = worldToScreen(ni.x, ni.y);
+        const p2 = worldToScreen(nj.x, nj.y);
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+
+        // Angle overlay (ข้อ 12)
+        if (state.showAngle) {
+          const deg = (Math.atan2(nj.y - ni.y, nj.x - ni.x) * 180) / Math.PI;
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "13px system-ui";
+          ctx.fillText(`θ=${deg.toFixed(1)}°`, (p1.x + p2.x) * 0.5 - 24, (p1.y + p2.y) * 0.5 - 12);
+        }
+
+        // Hinge / Rigid marker (ข้อ 4)
+        if (m.hingeJ) {
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p2.x, p2.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (state.showHingeLabels) {
+            ctx.fillStyle = "#7dd3fc";
+            ctx.fillText("H", p2.x + 9, p2.y - 8);
+          }
+        }
+      }
+
+      // Ghost preview during drag (ข้อ 11)
+      if (state.drag) {
+        const orig = worldToScreen(state.drag.origX, state.drag.origY);
+        const ghost = worldToScreen(state.drag.ghostX, state.drag.ghostY);
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.beginPath(); ctx.moveTo(orig.x, orig.y); ctx.lineTo(ghost.x, ghost.y); ctx.stroke();
+        ctx.fillStyle = "rgba(56,189,248,0.28)";
+        ctx.beginPath(); ctx.arc(ghost.x, ghost.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Nodes & Supports & CW/CCW Moment (ข้อ 14)
+      for (const n of state.nodes) {
+        const p = worldToScreen(n.x, n.y);
+        const selected = n.id === state.selectedNodeId;
+
+        if (n.support === "fixed") {
+          ctx.fillStyle = "#475569";
+          ctx.fillRect(p.x - 14, p.y - 14, 28, 28);
+        } else if (n.support === "pin") {
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 14, p.y + 22); ctx.lineTo(p.x + 14, p.y + 22); ctx.closePath(); ctx.fill();
+        } else if (n.support === "roller") {
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath(); ctx.arc(p.x, p.y + 11, 9, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (state.showMomentDir && state.solution) {
+          const r = state.solution.reactions.find((x) => x.nodeId === n.id);
+          if (r && Math.abs(r.mz) > 1e-6) drawMomentArc(p.x, p.y, r.mz, state.decimals);
+        }
+
+        ctx.fillStyle = selected ? "#38bdf8" : "#f8fafc";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "12px system-ui";
+        ctx.fillText(`${n.id} (${n.x.toFixed(1)},${n.y.toFixed(1)})`, p.x - 24, p.y - 14);
+      }
+    }
+
+    function renderPanels() {
+      const i18n = getI18n();
+      const d = state.decimals;
+
+      document.getElementById("drag-text").textContent = i18n.dragConfirm;
+      document.getElementById("mute-badge").classList.toggle("hidden", !state.muteBuddy);
+      document.getElementById("btn-view-only").classList.toggle("active", state.viewOnly);
+      document.getElementById("btn-self-weight").classList.toggle("active", state.selfWeight);
+      document.getElementById("btn-ortho-xy").classList.toggle("active", state.orthoXY);
+      document.getElementById("btn-angle").classList.toggle("active", state.showAngle);
+      document.getElementById("btn-moment-dir").classList.toggle("active", state.showMomentDir);
+      document.getElementById("btn-hinge-lbl").classList.toggle("active", state.showHingeLabels);
+
+      // Node list
+      document.getElementById("node-list").innerHTML = state.nodes.map((n) =>
+        `<div class="item ${n.id === state.selectedNodeId ? "sel" : ""}" data-nid="${n.id}">${n.id}: (${n.x.toFixed(2)}, ${n.y.toFixed(2)}) [${n.support}] Fy=${n.fy}</div>`
+      ).join("");
+
+      // Member list
+      document.getElementById("member-list").innerHTML = state.members.map((m) =>
+        `<div class="item">${m.id}: ${m.i}→${m.j} | w=${m.w} | HingeJ=${m.hingeJ ? "H" : "R"}</div>`
+      ).join("");
+
+      // Health check
+      const hBox = document.getElementById("health-box");
+      if (!state.healthIssues.length) {
+        hBox.textContent = "พร้อมคำนวณ (Model Health Check: OK)";
+      } else {
+        hBox.textContent = state.healthIssues.map((x) => `• ${x.msg}`).join("\n");
+      }
+
+      // Solution & Steps
+      const resBox = document.getElementById("result-box");
+      const stepsBox = document.getElementById("steps-box");
+      if (!state.solution) {
+        resBox.textContent = "ยังไม่มีผลลัพธ์ (ตรวจ Model Health Check)";
+        stepsBox.textContent = "";
+      } else {
+        const s = state.solution;
+        resBox.textContent = [
+          ...s.reactions.map((r) => `${r.nodeId}: Rx=${r.rx.toFixed(d)}, Ry=${r.ry.toFixed(d)}, Mz=${r.mz.toFixed(d)} (${r.mz < 0 ? "CW" : r.mz > 0 ? "CCW" : "0"})`),
+          `Max |V|=${s.maxV.toFixed(d)} | Max |M|=${s.maxM.toFixed(d)} | Max |Δ|=${s.maxDelta.toFixed(d + 2)}`
+        ].join("\n");
+
+        const scopeMembers = state.stepScopeAll ? s.memberResults : s.memberResults.filter((m) => m.id === state.members[0]?.id);
+        stepsBox.textContent = [
+          `[1] Global Equilibrium Check: ΣRx=${s.sumFx.toFixed(d)}, ΣRy=${s.sumFy.toFixed(d)}`,
+          `[2] Nodal Displacements {d}: ` + state.nodes.map((n, i) => `${n.id}(ux=${s.d[i*3].toExponential(2)}, uy=${s.d[i*3+1].toExponential(2)}, θz=${s.d[i*3+2].toExponential(2)})`).join(", "),
+          `[3] Member Local Forces ({f} = [k]{u} + {f0}):`,
+          ...scopeMembers.map((m) => `  ${m.id} (L=${m.L.toFixed(2)}m, θ=${m.deg.toFixed(1)}°, HingeJ=${m.hingeJ ? "M=0" : "Rigid"}): Ni=${m.fLocal[0].toFixed(d)}, Vi=${m.fLocal[1].toFixed(d)}, Mi=${m.fLocal[2].toFixed(d)}, Nj=${m.fLocal[3].toFixed(d)}, Vj=${m.fLocal[4].toFixed(d)}, Mj=${m.fLocal[5].toFixed(d)}`)
+        ].join("\n");
+      }
+
+      // Glossary
+      document.getElementById("glossary-box").innerHTML = `
+        <div><strong>Hinge (H):</strong> ${i18n.hingeGloss}</div>
+        <div><strong>Rigid (R):</strong> ${i18n.rigidGloss}</div>
+        <div><strong>DL / w_self:</strong> น้ำหนักบรรทุกคงที่ / น้ำหนักตัวเอง (γ·A)</div>
+        <div><strong>SFD / BMD / AFD:</strong> กราฟแรงเฉือน / โมเมนต์ดัด / แรงตามแกน</div>
+        <div><strong>CW / CCW:</strong> โมเมนต์ตามเข็ม / ทวนเข็มนาฬิกา</div>
+      `;
+    }
+
+    function renderAll() {
+      renderPanels();
+      drawScene();
+    }
+
+    // --- Pointer events (iPad finger & Apple Pencil + Drag Confirm + Ortho XY) ---
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top;
+      const w = screenToWorld(px, py);
+      state.pointerWorld = w;
+
+      if (state.viewOnly) return;
+
+      const hit = state.nodes.find((n) => Math.hypot(worldToScreen(n.x, n.y).x - px, worldToScreen(n.x, n.y).y - py) < 22);
+
+      if (state.tool === "node") {
+        const id = `N${state.nodes.length + 1}`;
+        state.nodes.push({ id, x: Number(w.x.toFixed(2)), y: Number(w.y.toFixed(2)), support: "none", fx: 0, fy: 0, mz: 0 });
+        state.selectedNodeId = id;
+        saveAutoDraft(); solveDSM(); renderAll();
+        return;
+      }
+
+      if (state.tool === "member" && hit) {
+        if (!state.pendingMemberStartId) {
+          state.pendingMemberStartId = hit.id;
+          setStatus(`เลือกโหนดปลายจาก ${hit.id}`);
+        } else if (state.pendingMemberStartId !== hit.id) {
+          state.members.push({ id: `M${state.members.length + 1}`, i: state.pendingMemberStartId, j: hit.id, hingeI: false, hingeJ: false, w: 0 });
+          state.pendingMemberStartId = null;
+          setStatus("Ready");
+          saveAutoDraft(); solveDSM(); renderAll();
+        }
+        return;
+      }
+
+      if (state.tool === "load" && hit) {
+        hit.fy -= 10;
+        saveAutoDraft(); solveDSM(); renderAll();
+        return;
+      }
+
+      if (hit) {
+        state.selectedNodeId = hit.id;
+        state.drag = { nodeId: hit.id, origX: hit.x, origY: hit.y, ghostX: hit.x, ghostY: hit.y, active: true };
+        renderPanels();
+      }
     });
 
-    function resizeCanvas() {
+    canvas.addEventListener("pointermove", (e) => {
+      if (!state.drag || !state.drag.active || state.viewOnly) return;
+      const rect = canvas.getBoundingClientRect();
+      let w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      let dx = w.x - state.drag.origX;
+      let dy = w.y - state.drag.origY;
+      if (state.orthoXY) {
+        if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+        else dx = 0;
+      }
+      state.drag.ghostX = Number((state.drag.origX + dx).toFixed(2));
+      state.drag.ghostY = Number((state.drag.origY + dy).toFixed(2));
+      drawScene();
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      if (!state.drag || !state.drag.active || state.viewOnly) return;
+      state.drag.active = false;
+      document.getElementById("drag-bar").classList.remove("hidden");
+      drawScene();
+    });
+
+    document.getElementById("drag-ok").addEventListener("click", () => {
+      if (!state.drag) return;
+      const node = state.nodes.find((n) => n.id === state.drag.nodeId);
+      if (node) { node.x = state.drag.ghostX; node.y = state.drag.ghostY; }
+      state.drag = null;
+      document.getElementById("drag-bar").classList.add("hidden");
+      saveAutoDraft(); solveDSM(); renderAll();
+    });
+
+    document.getElementById("drag-cancel").addEventListener("click", () => {
+      state.drag = null;
+      document.getElementById("drag-bar").classList.add("hidden");
+      drawScene();
+    });
+
+    // Dynamic Input (AutoCAD L or dX,dY)
+    document.getElementById("dynamic-apply").addEventListener("click", () => {
+      if (state.viewOnly) return;
+      const raw = document.getElementById("dynamic-input").value.trim();
+      const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+      if (!raw || !node) return;
+      if (raw.includes(",")) {
+        const [dx, dy] = raw.split(",").map(Number);
+        if (!Number.isNaN(dx) && !Number.isNaN(dy)) {
+          node.x = Number((node.x + dx).toFixed(2));
+          node.y = Number((node.y + dy).toFixed(2));
+        }
+      } else {
+        const L = Number(raw);
+        if (!Number.isNaN(L)) {
+          node.x = Number((node.x + L).toFixed(2));
+        }
+      }
+      saveAutoDraft(); solveDSM(); renderAll();
+    });
+
+    // Controls & Tabs
+    document.getElementById("locale-select").value = state.locale;
+    document.getElementById("locale-select").addEventListener("change", (e) => {
+      state.locale = e.target.value; saveLocale(state.locale); renderAll();
+    });
+    document.getElementById("btn-mute-buddy").addEventListener("click", () => {
+      state.muteBuddy = !state.muteBuddy;
+      document.getElementById("btn-mute-buddy").classList.toggle("active", state.muteBuddy);
+      renderAll();
+    });
+    document.getElementById("btn-tool-node").addEventListener("click", () => { state.tool = "node"; setStatus("โหมด +โหนด"); });
+    document.getElementById("btn-tool-member").addEventListener("click", () => { state.tool = "member"; state.pendingMemberStartId = null; setStatus("โหมด +ชิ้นส่วน"); });
+    document.getElementById("btn-tool-load").addEventListener("click", () => { state.tool = "load"; setStatus("โหมด +แรง (-10)"); });
+    document.getElementById("btn-ortho-xy").addEventListener("click", () => { state.orthoXY = !state.orthoXY; renderAll(); });
+    document.getElementById("btn-angle").addEventListener("click", () => { state.showAngle = !state.showAngle; renderAll(); });
+    document.getElementById("btn-moment-dir").addEventListener("click", () => { state.showMomentDir = !state.showMomentDir; renderAll(); });
+    document.getElementById("btn-hinge-lbl").addEventListener("click", () => { state.showHingeLabels = !state.showHingeLabels; renderAll(); });
+    document.getElementById("btn-self-weight").addEventListener("click", () => { state.selfWeight = !state.selfWeight; saveAutoDraft(); solveDSM(); renderAll(); });
+    document.getElementById("btn-view-only").addEventListener("click", () => { state.viewOnly = !state.viewOnly; renderAll(); });
+    document.getElementById("btn-solve").addEventListener("click", () => { solveDSM(); renderAll(); setStatus("Solved"); });
+
+    document.getElementById("btn-cycle-support").addEventListener("click", () => {
+      const order = ["none", "roller", "pin", "fixed"];
+      const n = state.nodes.find((x) => x.id === state.selectedNodeId);
+      if (!n) return;
+      n.support = order[(order.indexOf(n.support) + 1) % order.length];
+      saveAutoDraft(); solveDSM(); renderAll();
+    });
+
+    document.getElementById("btn-toggle-hinge").addEventListener("click", () => {
+      const m = state.members[state.members.length - 1];
+      if (!m) return;
+      m.hingeJ = !m.hingeJ;
+      saveAutoDraft(); solveDSM(); renderAll();
+    });
+
+    document.getElementById("btn-recover-draft").addEventListener("click", recoverAutoDraft);
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      localStorage.removeItem(DRAFT_KEY);
+      location.reload();
+    });
+
+    document.getElementById("btn-step-scope").addEventListener("click", (e) => {
+      state.stepScopeAll = !state.stepScopeAll;
+      e.target.textContent = state.stepScopeAll ? "มุมมอง: ทั้งหมด" : "มุมมอง: รายชิ้นส่วน";
+      renderPanels();
+    });
+
+    document.getElementById("btn-copy-steps").addEventListener("click", async () => {
+      await navigator.clipboard?.writeText(document.getElementById("steps-box").textContent);
+      setStatus("Copied Steps");
+    });
+
+    document.getElementById("btn-copy-summary").addEventListener("click", async () => {
+      if (!state.solution) return;
+      const i18n = getI18n();
+      const txt = buildReportSummary({
+        projectName: state.projectName,
+        unitSystem: state.unitSystem,
+        dateStr: new Date().toISOString().slice(0, 10),
+        decimals: state.decimals,
+        selfWeightOn: state.selfWeight,
+        reactions: state.solution.reactions,
+        maxV: state.solution.maxV,
+        maxM: state.solution.maxM,
+        maxDelta: state.solution.maxDelta,
+        locale: getEffectiveLocale(),
+        i18n
+      });
+      await navigator.clipboard?.writeText(txt);
+      setStatus("Copied Summary");
+    });
+
+    document.getElementById("btn-export-png").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "hongte-structor-pro-max.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${tab}`));
+      });
+    });
+
+    for (const id of ["cfg-E", "cfg-A", "cfg-I", "cfg-gamma", "cfg-decimals", "cfg-project"]) {
+      document.getElementById(id).addEventListener("change", () => {
+        state.projectName = document.getElementById("cfg-project").value;
+        state.decimals = Number(document.getElementById("cfg-decimals").value) || 2;
+        state.mat.E = Number(document.getElementById("cfg-E").value);
+        state.mat.A = Number(document.getElementById("cfg-A").value);
+        state.mat.I = Number(document.getElementById("cfg-I").value);
+        state.mat.gamma = Number(document.getElementById("cfg-gamma").value);
+        saveAutoDraft(); solveDSM(); renderAll();
+      });
+    }
+
+    function resize() {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
@@ -84,113 +847,13 @@
       drawScene();
     }
 
-    function drawScene() {
-      const rect = canvas.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < rect.width; x += 40) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
-      }
-      for (let y = 0; y < rect.height; y += 40) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
-      }
-
-      const originX = 120;
-      const originY = Math.min(260, rect.height * 0.5);
-      const spanPx = Math.min(420, rect.width - 240);
-
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(originX + spanPx, originY); ctx.stroke();
-
-      if (state.showAngle) {
-        ctx.fillStyle = "#38bdf8";
-        ctx.font = "14px sans-serif";
-        ctx.fillText("θ = 0.0°", originX + spanPx * 0.5 - 24, originY - 14);
-      }
-
-      if (state.showMomentDir) {
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(originX, originY, 22, -Math.PI * 0.75, Math.PI * 0.5, false); ctx.stroke();
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillText("CW", originX - 38, originY - 28);
-      }
-    }
-
-    function renderUI() {
-      const i18n = LOCALES[state.locale] || LOCALES.th;
-      document.getElementById("drag-confirm-text").textContent = i18n.dragConfirm;
-      document.getElementById("status-badge").textContent = state.viewOnly ? "View-Only" : "Ready";
-      drawScene();
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (state.viewOnly) return;
-      state.pendingDrag = { startX: e.clientX, startY: e.clientY };
-    });
-
-    canvas.addEventListener("pointerup", () => {
-      if (!state.pendingDrag || state.viewOnly) return;
-      document.getElementById("drag-confirm-bar").classList.remove("hidden");
-    });
-
-    document.getElementById("drag-confirm-ok").addEventListener("click", () => {
-      state.pendingDrag = null;
-      document.getElementById("drag-confirm-bar").classList.add("hidden");
-      drawScene();
-    });
-
-    document.getElementById("drag-confirm-cancel").addEventListener("click", () => {
-      state.pendingDrag = null;
-      document.getElementById("drag-confirm-bar").classList.add("hidden");
-      drawScene();
-    });
-
-    document.getElementById("btn-ortho-xy").addEventListener("click", () => {
-      state.orthoXY = !state.orthoXY;
-      document.getElementById("btn-ortho-xy").classList.toggle("active", state.orthoXY);
-    });
-    document.getElementById("btn-angle").addEventListener("click", () => {
-      state.showAngle = !state.showAngle; drawScene();
-    });
-    document.getElementById("btn-moment-dir").addEventListener("click", () => {
-      state.showMomentDir = !state.showMomentDir; drawScene();
-    });
-    document.getElementById("btn-self-weight").addEventListener("click", () => {
-      state.selfWeight = !state.selfWeight;
-      document.getElementById("btn-self-weight").classList.toggle("active", state.selfWeight);
-    });
-    document.getElementById("btn-view-only").addEventListener("click", () => {
-      state.viewOnly = !state.viewOnly; renderUI();
-    });
-
-    document.getElementById("btn-copy-summary").addEventListener("click", async () => {
-      const i18n = LOCALES[state.locale] || LOCALES.th;
-      const summary = buildReportSummary({
-        projectName: "Beam Check",
-        unitSystem: "kN, m",
-        dateStr: new Date().toISOString().slice(0, 10),
-        decimals: state.decimals,
-        selfWeightOn: state.selfWeight,
-        reactions: state.reactions,
-        maxV: 30, maxM: 45, maxDelta: 0.004,
-        locale: state.locale, i18n
-      });
-      await navigator.clipboard?.writeText(summary);
-      document.getElementById("status-badge").textContent = "Copied";
-    });
-
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
-    renderUI();
+    window.addEventListener("resize", resize);
+    resize();
+    solveDSM();
+    renderAll();
 
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-      });
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
     }
   </script>
 </body>
