@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Hongte Structor Pro max</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hongte Structor Pro max" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <strong>Hongte Structor Pro max</strong>
+        <span id="status-badge" class="badge">Ready</span>
+      </div>
+      <div class="controls">
+        <select id="locale-select" aria-label="Language mode">
+          <option value="buddy">เพื่อนกัน (กวน)</option>
+          <option value="th">ไทย</option>
+          <option value="en">EN</option>
+        </select>
+        <button id="btn-ortho-xy" class="touch-btn" type="button">Ortho XY</button>
+        <button id="btn-angle" class="touch-btn" type="button">Angle</button>
+        <button id="btn-moment-dir" class="touch-btn" type="button">CW/CCW</button>
+        <button id="btn-self-weight" class="touch-btn" type="button">DL Self-Wt</button>
+        <button id="btn-view-only" class="touch-btn" type="button">View-Only</button>
+        <button id="btn-copy-summary" class="touch-btn" type="button">Copy Report</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <canvas id="structor-canvas"></canvas>
+
+      <div id="drag-confirm-bar" class="floating-bar hidden">
+        <span id="drag-confirm-text">ยืนยันการย้าย?</span>
+        <button id="drag-confirm-ok" class="touch-btn" type="button">✓</button>
+        <button id="drag-confirm-cancel" class="touch-btn" type="button">✕</button>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { LOCALES, loadLocale, saveLocale } from "./i18n.js";
+    import { buildReportSummary } from "./reportSummary.js";
+
+    const canvas = document.getElementById("structor-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      locale: loadLocale(),
+      orthoXY: false,
+      showAngle: true,
+      showMomentDir: true,
+      selfWeight: false,
+      viewOnly: false,
+      decimals: 2,
+      pendingDrag: null,
+      reactions: [
+        { nodeId: "N1", rx: 0, ry: 30, mz: -45 },
+        { nodeId: "N2", rx: 0, ry: 30, mz: 0 }
+      ]
+    };
+
+    const localeSelect = document.getElementById("locale-select");
+    localeSelect.value = state.locale;
+    localeSelect.addEventListener("change", (e) => {
+      state.locale = e.target.value;
+      saveLocale(state.locale);
+      renderUI();
+    });
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawScene();
+    }
+
+    function drawScene() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < rect.width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
+      }
+      for (let y = 0; y < rect.height; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
+      }
+
+      const originX = 120;
+      const originY = Math.min(260, rect.height * 0.5);
+      const spanPx = Math.min(420, rect.width - 240);
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(originX + spanPx, originY); ctx.stroke();
+
+      if (state.showAngle) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("θ = 0.0°", originX + spanPx * 0.5 - 24, originY - 14);
+      }
+
+      if (state.showMomentDir) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(originX, originY, 22, -Math.PI * 0.75, Math.PI * 0.5, false); ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText("CW", originX - 38, originY - 28);
+      }
+    }
+
+    function renderUI() {
+      const i18n = LOCALES[state.locale] || LOCALES.th;
+      document.getElementById("drag-confirm-text").textContent = i18n.dragConfirm;
+      document.getElementById("status-badge").textContent = state.viewOnly ? "View-Only" : "Ready";
+      drawScene();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (state.viewOnly) return;
+      state.pendingDrag = { startX: e.clientX, startY: e.clientY };
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      if (!state.pendingDrag || state.viewOnly) return;
+      document.getElementById("drag-confirm-bar").classList.remove("hidden");
+    });
+
+    document.getElementById("drag-confirm-ok").addEventListener("click", () => {
+      state.pendingDrag = null;
+      document.getElementById("drag-confirm-bar").classList.add("hidden");
+      drawScene();
+    });
+
+    document.getElementById("drag-confirm-cancel").addEventListener("click", () => {
+      state.pendingDrag = null;
+      document.getElementById("drag-confirm-bar").classList.add("hidden");
+      drawScene();
+    });
+
+    document.getElementById("btn-ortho-xy").addEventListener("click", () => {
+      state.orthoXY = !state.orthoXY;
+      document.getElementById("btn-ortho-xy").classList.toggle("active", state.orthoXY);
+    });
+    document.getElementById("btn-angle").addEventListener("click", () => {
+      state.showAngle = !state.showAngle; drawScene();
+    });
+    document.getElementById("btn-moment-dir").addEventListener("click", () => {
+      state.showMomentDir = !state.showMomentDir; drawScene();
+    });
+    document.getElementById("btn-self-weight").addEventListener("click", () => {
+      state.selfWeight = !state.selfWeight;
+      document.getElementById("btn-self-weight").classList.toggle("active", state.selfWeight);
+    });
+    document.getElementById("btn-view-only").addEventListener("click", () => {
+      state.viewOnly = !state.viewOnly; renderUI();
+    });
+
+    document.getElementById("btn-copy-summary").addEventListener("click", async () => {
+      const i18n = LOCALES[state.locale] || LOCALES.th;
+      const summary = buildReportSummary({
+        projectName: "Beam Check",
+        unitSystem: "kN, m",
+        dateStr: new Date().toISOString().slice(0, 10),
+        decimals: state.decimals,
+        selfWeightOn: state.selfWeight,
+        reactions: state.reactions,
+        maxV: 30, maxM: 45, maxDelta: 0.004,
+        locale: state.locale, i18n
+      });
+      await navigator.clipboard?.writeText(summary);
+      document.getElementById("status-badge").textContent = "Copied";
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    renderUI();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
